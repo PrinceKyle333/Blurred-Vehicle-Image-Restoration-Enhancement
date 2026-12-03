@@ -40,10 +40,10 @@ MODEL_SPECS: Dict[str, ModelSpec] = {
     ),
     "diffusion": ModelSpec(
         model_id="diffusion",
-        name="Conditional DDPM (Diffusion)",
-        architecture="Conditional Denoising Diffusion Probabilistic Model",
-        default_checkpoint="checkpoints/conditional_ddpm.pt",
-        env_var="DDPM_CHECKPOINT_PATH",
+        name="I2SB (Diffusion)",
+        architecture="Image-to-Image Schrodinger Bridge + U-Net denoiser",
+        default_checkpoint="checkpoints/i2sb_unet_vehicle.pth",
+        env_var="I2SB_CHECKPOINT_PATH",
         pad_multiple=16,
     ),
     "transformer": ModelSpec(
@@ -59,7 +59,7 @@ MODEL_SPECS: Dict[str, ModelSpec] = {
 
 class CheckpointRegistry:
     """
-    Loads trained PyTorch model checkpoints for DeblurGAN-v2, Conditional DDPM, and Restormer.
+    Loads trained PyTorch model checkpoints for DeblurGAN-v2, I2SB, and Restormer.
     Never simulates output or applies image filters when checkpoints are missing.
     """
 
@@ -97,6 +97,12 @@ class CheckpointRegistry:
                 continue
 
             try:
+                if model_id == "diffusion":
+                    # I2SB checkpoint: {"model": state_dict, "config": {...}}
+                    from i2sb_vehicle import load_i2sb
+
+                    self.loaded_models[model_id] = load_i2sb(str(ckpt_path), device=self.device)
+                    continue
                 # Supports TorchScript exported models (.pt / .pth) out of the box,
                 # or replace _build_architecture() with your PyTorch nn.Module state_dict loader.
                 try:
@@ -111,7 +117,7 @@ class CheckpointRegistry:
     def _load_state_dict_model(self, model_id: str, ckpt_path: Path):
         """
         Hook for loading nn.Module state_dict checkpoints when not exported as TorchScript.
-        Instantiate your DeblurGANv2 / ConditionalDDPM / Restormer architecture here,
+        Instantiate your DeblurGANv2 / I2SB / Restormer architecture here,
         load torch.load(ckpt_path, map_location=self.device, weights_only=True), and return it.
         """
         raise RuntimeError(
@@ -170,6 +176,9 @@ class CheckpointRegistry:
         spec = MODEL_SPECS[model_id]
         model = self.loaded_models[model_id]
 
+        if model_id == "diffusion":
+            return self._run_i2sb(spec, model, image)
+
         tensor, orig_hw = self._image_to_tensor(image, spec.pad_multiple)
 
         if self.device == "cuda":
@@ -193,4 +202,34 @@ class CheckpointRegistry:
             "inferenceTimeMs": round(elapsed_ms, 2),
             "width": orig_hw[1],
             "height": orig_hw[0],
+        }
+
+    def _run_i2sb(self, spec: ModelSpec, model, image: Image.Image) -> dict:
+        # deblur_pil handles RGB conversion, [-1, 1] scaling, resizing to the
+        # training resolution (384px longest side) and back to the original size.
+        from i2sb_vehicle import deblur_pil
+
+        nfe = int(os.getenv("I2SB_NFE", "10"))
+        seed_env = os.getenv("I2SB_SEED", "42")
+        seed = int(seed_env) if seed_env.strip() else None
+
+        if self.device == "cuda":
+            torch.cuda.synchronize()
+        start = time.perf_counter()
+        restored = deblur_pil(model, image, nfe=nfe, seed=seed)
+        if self.device == "cuda":
+            torch.cuda.synchronize()
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+
+        buf = io.BytesIO()
+        restored.save(buf, format="PNG")
+        return {
+            "modelId": spec.model_id,
+            "modelName": spec.name,
+            "architecture": spec.architecture,
+            "imageBase64": base64.b64encode(buf.getvalue()).decode("ascii"),
+            "mimeType": "image/png",
+            "inferenceTimeMs": round(elapsed_ms, 2),
+            "width": restored.size[0],
+            "height": restored.size[1],
         }

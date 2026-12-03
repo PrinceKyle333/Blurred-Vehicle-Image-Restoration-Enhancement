@@ -90,11 +90,11 @@ export const MODEL_DEFINITIONS: ModelDefinition[] = [
   },
   {
     id: 'diffusion',
-    name: 'Conditional DDPM',
+    name: 'I2SB',
     shortLabel: 'Diffusion',
-    architecture: 'Conditional Denoising Diffusion Probabilistic Model',
-    summary: 'Iterative denoising conditioned on the blurred input for fine texture synthesis.',
-    checkpointFile: 'checkpoints/conditional_ddpm.pt',
+    architecture: 'Image-to-Image Schrodinger Bridge + U-Net denoiser',
+    summary: 'Diffusion bridge that walks from the blurred image to a sharp estimate in 10 steps.',
+    checkpointFile: 'checkpoints/i2sb_unet_vehicle.pth',
   },
   {
     id: 'transformer',

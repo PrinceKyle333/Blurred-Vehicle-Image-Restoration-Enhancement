@@ -28,9 +28,9 @@ const MODEL_DESCRIPTORS: Record<ModelId, ModelDescriptor> = {
   },
   diffusion: {
     id: 'diffusion',
-    name: 'Conditional DDPM (Diffusion)',
-    architecture: 'Conditional Denoising Diffusion Probabilistic Model',
-    defaultCheckpointPath: 'checkpoints/conditional_ddpm.pt',
+    name: 'I2SB (Diffusion)',
+    architecture: 'Image-to-Image Schrodinger Bridge + U-Net denoiser',
+    defaultCheckpointPath: 'checkpoints/i2sb_unet_vehicle.pth',
   },
   transformer: {
     id: 'transformer',
@@ -235,7 +235,7 @@ export function createRestorationRouter(options: RestorationRouterOptions = {}) 
           code: 'MODEL_UNAVAILABLE',
           message: 'Trained PyTorch restoration models are not connected yet.',
           details:
-            'Configure PYTORCH_API_URL and start the Python/PyTorch FastAPI service (backend/app.py) with trained checkpoints for DeblurGAN-v2, Conditional DDPM, and Restormer.',
+            'Configure PYTORCH_API_URL and start the Python/PyTorch FastAPI service (backend/app.py) with trained checkpoints for DeblurGAN-v2, I2SB, and Restormer.',
           unavailableModels: requestedIds,
         });
         return;
