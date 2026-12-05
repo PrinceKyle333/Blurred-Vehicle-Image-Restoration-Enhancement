@@ -72,6 +72,7 @@ test('getSelectedModelNames resolves single models and compare-all mode', () => 
   assert.deepEqual(getSelectedModelNames('gan'), ['DeblurGAN-v2 (GAN)']);
   assert.deepEqual(getSelectedModelNames('all'), [
     'DeblurGAN-v2 (GAN)',
+    'Pix2Pix (cGAN)',
     'I2SB (Diffusion)',
     'DDPM (Conditional Diffusion)',
     'Restormer (Transformer)',

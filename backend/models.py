@@ -38,6 +38,14 @@ MODEL_SPECS: Dict[str, ModelSpec] = {
         env_var="DEBLURGAN_CHECKPOINT_PATH",
         pad_multiple=32,
     ),
+    "pix2pix": ModelSpec(
+        model_id="pix2pix",
+        name="Pix2Pix (cGAN)",
+        architecture="U-Net generator + PatchGAN (cGAN + L1)",
+        default_checkpoint="checkpoints/pix2pix_vehicle.pth",
+        env_var="PIX2PIX_CHECKPOINT_PATH",
+        pad_multiple=64,
+    ),
     "diffusion": ModelSpec(
         model_id="diffusion",
         name="I2SB (Diffusion)",
@@ -67,7 +75,7 @@ MODEL_SPECS: Dict[str, ModelSpec] = {
 
 class CheckpointRegistry:
     """
-    Loads trained PyTorch model checkpoints for DeblurGAN-v2, I2SB, DDPM, and Restormer.
+    Loads trained PyTorch model checkpoints for DeblurGAN-v2, Pix2Pix, I2SB, DDPM, and Restormer.
     Never simulates output or applies image filters when checkpoints are missing.
     """
 
@@ -111,6 +119,12 @@ class CheckpointRegistry:
 
                     self.loaded_models[model_id] = load_generator(str(ckpt_path), device=self.device)
                     continue
+                if model_id == "pix2pix":
+                    # Pix2Pix checkpoint: {"state_dict": ..., "config": {...}}
+                    from pix2pix_vehicle import load_generator as load_pix2pix
+
+                    self.loaded_models[model_id] = load_pix2pix(str(ckpt_path), device=self.device)
+                    continue
                 if model_id == "diffusion":
                     # I2SB checkpoint: {"model": state_dict, "config": {...}}
                     from i2sb_vehicle import load_i2sb
@@ -137,7 +151,7 @@ class CheckpointRegistry:
     def _load_state_dict_model(self, model_id: str, ckpt_path: Path):
         """
         Hook for loading nn.Module state_dict checkpoints when not exported as TorchScript.
-        DeblurGAN-v2, I2SB and DDPM have their own loaders; instantiate your Restormer architecture here,
+        DeblurGAN-v2, Pix2Pix, I2SB and DDPM have their own loaders; instantiate your Restormer architecture here,
         load torch.load(ckpt_path, map_location=self.device, weights_only=True), and return it.
         """
         raise RuntimeError(
@@ -198,6 +212,8 @@ class CheckpointRegistry:
 
         if model_id == "gan":
             return self._run_gan(spec, model, image)
+        if model_id == "pix2pix":
+            return self._run_pix2pix(spec, model, image)
         if model_id == "diffusion":
             return self._run_i2sb(spec, model, image)
         if model_id == "ddpm":
@@ -232,6 +248,13 @@ class CheckpointRegistry:
         # deblur_pil resizes to the training resolution (384px longest side),
         # restores in one pass and resizes back to the original size.
         from deblurgan_vehicle import deblur_pil
+
+        return self._timed_pil_result(spec, lambda: deblur_pil(model, image))
+
+    def _run_pix2pix(self, spec: ModelSpec, model, image: Image.Image) -> dict:
+        # deblur_pil resizes to the training resolution (384px longest side), pads to a
+        # square multiple of 64, restores in one pass and resizes back to the original size.
+        from pix2pix_vehicle import deblur_pil
 
         return self._timed_pil_result(spec, lambda: deblur_pil(model, image))
 

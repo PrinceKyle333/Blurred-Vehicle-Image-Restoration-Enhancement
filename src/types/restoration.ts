@@ -1,4 +1,4 @@
-export const MODEL_IDS = ['gan', 'diffusion', 'ddpm', 'transformer'] as const;
+export const MODEL_IDS = ['gan', 'pix2pix', 'diffusion', 'ddpm', 'transformer'] as const;
 export type ModelId = (typeof MODEL_IDS)[number];
 export type ModelSelection = ModelId | 'all';
 
@@ -92,6 +92,14 @@ export const MODEL_DEFINITIONS: ModelDefinition[] = [
     architecture: 'FPN + MobileNetV2 generator (RaGAN-LS)',
     summary: 'Single-pass adversarial generator tuned for sharp edges and rapid inference.',
     checkpointFile: 'checkpoints/deblurgan_v2.pth',
+  },
+  {
+    id: 'pix2pix',
+    name: 'Pix2Pix',
+    shortLabel: 'cGAN',
+    architecture: 'U-Net generator + PatchGAN (cGAN + L1)',
+    summary: 'Classic conditional GAN: a skip-connected U-Net translates the blurred image to a sharp one in one pass.',
+    checkpointFile: 'checkpoints/pix2pix_vehicle.pth',
   },
   {
     id: 'diffusion',

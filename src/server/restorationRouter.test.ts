@@ -31,6 +31,7 @@ test('GET /api/models/status reports unavailable when PYTORCH_API_URL is unset',
     };
     assert.equal(data.backendConnected, false);
     assert.equal(data.models.gan.available, false);
+    assert.equal(data.models.pix2pix.available, false);
     assert.equal(data.models.diffusion.available, false);
     assert.equal(data.models.ddpm.available, false);
     assert.equal(data.models.transformer.available, false);
@@ -54,7 +55,7 @@ test('POST /api/restore returns 503 MODEL_UNAVAILABLE when models are not connec
       unavailableModels: string[];
     };
     assert.equal(data.code, 'MODEL_UNAVAILABLE');
-    assert.deepEqual(data.unavailableModels, ['gan', 'diffusion', 'ddpm', 'transformer']);
+    assert.deepEqual(data.unavailableModels, ['gan', 'pix2pix', 'diffusion', 'ddpm', 'transformer']);
   } finally {
     await srv.close();
   }

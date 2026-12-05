@@ -28,6 +28,12 @@ const MODEL_DESCRIPTORS: Record<ModelId, ModelDescriptor> = {
     architecture: 'FPN + MobileNetV2 generator (RaGAN-LS)',
     defaultCheckpointPath: 'checkpoints/deblurgan_v2.pth',
   },
+  pix2pix: {
+    id: 'pix2pix',
+    name: 'Pix2Pix (cGAN)',
+    architecture: 'U-Net generator + PatchGAN (cGAN + L1)',
+    defaultCheckpointPath: 'checkpoints/pix2pix_vehicle.pth',
+  },
   diffusion: {
     id: 'diffusion',
     name: 'I2SB (Diffusion)',
@@ -239,7 +245,7 @@ export function createRestorationRouter(options: RestorationRouterOptions = {}) 
           code: 'MODEL_UNAVAILABLE',
           message: 'Trained PyTorch restoration models are not connected yet.',
           details:
-            'Configure PYTORCH_API_URL and start the Python/PyTorch FastAPI service (backend/app.py) with trained checkpoints for DeblurGAN-v2, I2SB, DDPM, and Restormer.',
+            'Configure PYTORCH_API_URL and start the Python/PyTorch FastAPI service (backend/app.py) with trained checkpoints for DeblurGAN-v2, Pix2Pix, I2SB, DDPM, and Restormer.',
           unavailableModels: requestedIds,
         });
         return;
