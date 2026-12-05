@@ -1,5 +1,6 @@
 import {
   MODEL_DEFINITIONS,
+  isModelId,
   type ModelId,
   type ModelSelection,
   type RestoreUnavailableError,
@@ -118,10 +119,7 @@ export function normalizeRestoreError(
           : 'Unable to process image restoration request.';
     const details = typeof obj.details === 'string' ? obj.details : undefined;
     const unavailableModels = Array.isArray(obj.unavailableModels)
-      ? obj.unavailableModels.filter(
-          (item): item is ModelId =>
-            item === 'gan' || item === 'diffusion' || item === 'transformer'
-        )
+      ? obj.unavailableModels.filter(isModelId)
       : undefined;
 
     return {

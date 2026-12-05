@@ -46,6 +46,14 @@ MODEL_SPECS: Dict[str, ModelSpec] = {
         env_var="I2SB_CHECKPOINT_PATH",
         pad_multiple=16,
     ),
+    "ddpm": ModelSpec(
+        model_id="ddpm",
+        name="DDPM (Conditional Diffusion)",
+        architecture="Conditional DDPM + U-Net (v-prediction, DDIM sampling)",
+        default_checkpoint="checkpoints/ddpm_vehicle.pth",
+        env_var="DDPM_CHECKPOINT_PATH",
+        pad_multiple=8,
+    ),
     "transformer": ModelSpec(
         model_id="transformer",
         name="Restormer (Transformer)",
@@ -59,7 +67,7 @@ MODEL_SPECS: Dict[str, ModelSpec] = {
 
 class CheckpointRegistry:
     """
-    Loads trained PyTorch model checkpoints for DeblurGAN-v2, I2SB, and Restormer.
+    Loads trained PyTorch model checkpoints for DeblurGAN-v2, I2SB, DDPM, and Restormer.
     Never simulates output or applies image filters when checkpoints are missing.
     """
 
@@ -103,6 +111,12 @@ class CheckpointRegistry:
 
                     self.loaded_models[model_id] = load_i2sb(str(ckpt_path), device=self.device)
                     continue
+                if model_id == "ddpm":
+                    # DDPM checkpoint: {"ema": state_dict, "base": int, "state": {...}}
+                    from ddpm_vehicle import load_ddpm
+
+                    self.loaded_models[model_id] = load_ddpm(str(ckpt_path), device=self.device)
+                    continue
                 # Supports TorchScript exported models (.pt / .pth) out of the box,
                 # or replace _build_architecture() with your PyTorch nn.Module state_dict loader.
                 try:
@@ -117,7 +131,7 @@ class CheckpointRegistry:
     def _load_state_dict_model(self, model_id: str, ckpt_path: Path):
         """
         Hook for loading nn.Module state_dict checkpoints when not exported as TorchScript.
-        Instantiate your DeblurGANv2 / I2SB / Restormer architecture here,
+        I2SB and DDPM have their own loaders; instantiate your DeblurGANv2 / Restormer architecture here,
         load torch.load(ckpt_path, map_location=self.device, weights_only=True), and return it.
         """
         raise RuntimeError(
@@ -178,6 +192,8 @@ class CheckpointRegistry:
 
         if model_id == "diffusion":
             return self._run_i2sb(spec, model, image)
+        if model_id == "ddpm":
+            return self._run_ddpm(spec, model, image)
 
         tensor, orig_hw = self._image_to_tensor(image, spec.pad_multiple)
 
@@ -212,11 +228,23 @@ class CheckpointRegistry:
         nfe = int(os.getenv("I2SB_NFE", "10"))
         seed_env = os.getenv("I2SB_SEED", "42")
         seed = int(seed_env) if seed_env.strip() else None
+        return self._timed_pil_result(spec, lambda: deblur_pil(model, image, nfe=nfe, seed=seed))
 
+    def _run_ddpm(self, spec: ModelSpec, model, image: Image.Image) -> dict:
+        # deblur_pil scales the shorter side to the training size (256px), samples
+        # with DDIM and resizes back to the original size.
+        from ddpm_vehicle import deblur_pil
+
+        steps = int(os.getenv("DDPM_STEPS", "50"))
+        seed_env = os.getenv("DDPM_SEED", "42")
+        seed = int(seed_env) if seed_env.strip() else None
+        return self._timed_pil_result(spec, lambda: deblur_pil(model, image, steps=steps, seed=seed))
+
+    def _timed_pil_result(self, spec: ModelSpec, run) -> dict:
         if self.device == "cuda":
             torch.cuda.synchronize()
         start = time.perf_counter()
-        restored = deblur_pil(model, image, nfe=nfe, seed=seed)
+        restored = run()
         if self.device == "cuda":
             torch.cuda.synchronize()
         elapsed_ms = (time.perf_counter() - start) * 1000.0

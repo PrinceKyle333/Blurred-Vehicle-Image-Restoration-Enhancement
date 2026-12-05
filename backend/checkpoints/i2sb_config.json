@@ -58,10 +58,10 @@
   "iterations": 26100,
   "batch_size": 4,
   "train_resolution": "whole image, longest side 384px",
-  "train_gpu_hours": 7.86585448198848,
+  "train_gpu_hours": 8.02880761007468,
   "peak_train_gpu_gb": 14.54080768,
-  "peak_inference_gpu_gb": 5.838059008,
-  "best_val_psnr": 29.074056828816733,
+  "peak_inference_gpu_gb": 5.838042624,
+  "best_val_psnr": 25.48346878051758,
   "checkpoint_mb": 99.127339,
   "pretrained_checkpoint": "none (trained from scratch)"
 }

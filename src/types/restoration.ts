@@ -1,5 +1,10 @@
-export type ModelId = 'gan' | 'diffusion' | 'transformer';
+export const MODEL_IDS = ['gan', 'diffusion', 'ddpm', 'transformer'] as const;
+export type ModelId = (typeof MODEL_IDS)[number];
 export type ModelSelection = ModelId | 'all';
+
+export function isModelId(value: unknown): value is ModelId {
+  return typeof value === 'string' && (MODEL_IDS as readonly string[]).includes(value);
+}
 
 export interface ModelDefinition {
   id: ModelId;
@@ -95,6 +100,14 @@ export const MODEL_DEFINITIONS: ModelDefinition[] = [
     architecture: 'Image-to-Image Schrodinger Bridge + U-Net denoiser',
     summary: 'Diffusion bridge that walks from the blurred image to a sharp estimate in 10 steps.',
     checkpointFile: 'checkpoints/i2sb_unet_vehicle.pth',
+  },
+  {
+    id: 'ddpm',
+    name: 'DDPM',
+    shortLabel: 'Conditional Diffusion',
+    architecture: 'Conditional DDPM + U-Net (v-prediction, DDIM sampling)',
+    summary: 'Denoises pure noise into a sharp image guided by the blurred input, over 50 DDIM steps.',
+    checkpointFile: 'checkpoints/ddpm_vehicle.pth',
   },
   {
     id: 'transformer',

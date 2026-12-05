@@ -38,10 +38,10 @@ async def restore_image(
     image: UploadFile = File(...),
     model: str = Form(...),
 ):
-    if model not in {"gan", "diffusion", "transformer", "all"}:
+    if model not in {*MODEL_SPECS, "all"}:
         raise HTTPException(
             status_code=400,
-            detail="Invalid model selection. Expected gan, diffusion, transformer, or all.",
+            detail=f"Invalid model selection. Expected {', '.join(MODEL_SPECS)}, or all.",
         )
 
     raw_bytes = await image.read()
@@ -57,9 +57,7 @@ async def restore_image(
             },
         )
 
-    requested_ids: List[str] = (
-        ["gan", "diffusion", "transformer"] if model == "all" else [model]
-    )
+    requested_ids: List[str] = list(MODEL_SPECS) if model == "all" else [model]
 
     missing = [mid for mid in requested_ids if mid not in registry.loaded_models]
     if missing:

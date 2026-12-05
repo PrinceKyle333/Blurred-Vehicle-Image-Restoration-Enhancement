@@ -1,16 +1,18 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
-import type {
-  ModelAvailability,
-  ModelId,
-  ModelSelection,
-  ModelsStatusResponse,
-  RestoredModelResult,
+import {
+  MODEL_IDS,
+  isModelId,
+  type ModelAvailability,
+  type ModelId,
+  type ModelSelection,
+  type ModelsStatusResponse,
+  type RestoredModelResult,
 } from '../types/restoration.ts';
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png']);
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-const VALID_SELECTIONS = new Set<ModelSelection>(['gan', 'diffusion', 'transformer', 'all']);
+const VALID_SELECTIONS = new Set<ModelSelection>([...MODEL_IDS, 'all']);
 
 interface ModelDescriptor {
   id: ModelId;
@@ -31,6 +33,12 @@ const MODEL_DESCRIPTORS: Record<ModelId, ModelDescriptor> = {
     name: 'I2SB (Diffusion)',
     architecture: 'Image-to-Image Schrodinger Bridge + U-Net denoiser',
     defaultCheckpointPath: 'checkpoints/i2sb_unet_vehicle.pth',
+  },
+  ddpm: {
+    id: 'ddpm',
+    name: 'DDPM (Conditional Diffusion)',
+    architecture: 'Conditional DDPM + U-Net (v-prediction, DDIM sampling)',
+    defaultCheckpointPath: 'checkpoints/ddpm_vehicle.pth',
   },
   transformer: {
     id: 'transformer',
@@ -59,23 +67,25 @@ function buildUnavailableModelStatus(id: ModelId, reason: string): ModelAvailabi
   };
 }
 
+function buildModelStatusMap(
+  pick: (id: ModelId) => ModelAvailability
+): Record<ModelId, ModelAvailability> {
+  return Object.fromEntries(MODEL_IDS.map((id) => [id, pick(id)])) as Record<ModelId, ModelAvailability>;
+}
+
 function buildDisconnectedStatusResponse(reason: string, configured: boolean): ModelsStatusResponse {
   return {
     backendConnected: false,
     backendUrlConfigured: configured,
     checkedAt: new Date().toISOString(),
     message: reason,
-    models: {
-      gan: buildUnavailableModelStatus('gan', reason),
-      diffusion: buildUnavailableModelStatus('diffusion', reason),
-      transformer: buildUnavailableModelStatus('transformer', reason),
-    },
+    models: buildModelStatusMap((id) => buildUnavailableModelStatus(id, reason)),
   };
 }
 
 function getRequestedModelIds(selection: ModelSelection): ModelId[] {
   if (selection === 'all') {
-    return ['gan', 'diffusion', 'transformer'];
+    return [...MODEL_IDS];
   }
   return [selection];
 }
@@ -83,7 +93,7 @@ function getRequestedModelIds(selection: ModelSelection): ModelId[] {
 export function createRestorationRouter(options: RestorationRouterOptions = {}) {
   const router = express.Router();
   const pytorchApiUrl = (options.pytorchApiUrl ?? process.env.PYTORCH_API_URL ?? '').trim();
-  const timeoutMs = options.timeoutMs ?? Number(process.env.PYTORCH_TIMEOUT_MS || 120000);
+  const timeoutMs = options.timeoutMs ?? Number(process.env.PYTORCH_TIMEOUT_MS || 300000);
   const fetchImpl = options.fetchFn ?? fetch;
 
   const upload = multer({
@@ -134,15 +144,9 @@ export function createRestorationRouter(options: RestorationRouterOptions = {}) 
       }
 
       const data = (await upstream.json()) as Partial<ModelsStatusResponse>;
-      const models: Record<ModelId, ModelAvailability> = {
-        gan: data.models?.gan ?? buildUnavailableModelStatus('gan', 'Model status missing from backend.'),
-        diffusion:
-          data.models?.diffusion ??
-          buildUnavailableModelStatus('diffusion', 'Model status missing from backend.'),
-        transformer:
-          data.models?.transformer ??
-          buildUnavailableModelStatus('transformer', 'Model status missing from backend.'),
-      };
+      const models = buildModelStatusMap(
+        (id) => data.models?.[id] ?? buildUnavailableModelStatus(id, 'Model status missing from backend.')
+      );
 
       res.json({
         backendConnected: true,
@@ -221,7 +225,7 @@ export function createRestorationRouter(options: RestorationRouterOptions = {}) 
         res.status(400).json({
           status: 'error',
           code: 'INVALID_INPUT',
-          message: 'Invalid model selection. Choose gan, diffusion, transformer, or all.',
+          message: `Invalid model selection. Choose ${MODEL_IDS.join(', ')}, or all.`,
         });
         return;
       }
@@ -235,7 +239,7 @@ export function createRestorationRouter(options: RestorationRouterOptions = {}) 
           code: 'MODEL_UNAVAILABLE',
           message: 'Trained PyTorch restoration models are not connected yet.',
           details:
-            'Configure PYTORCH_API_URL and start the Python/PyTorch FastAPI service (backend/app.py) with trained checkpoints for DeblurGAN-v2, I2SB, and Restormer.',
+            'Configure PYTORCH_API_URL and start the Python/PyTorch FastAPI service (backend/app.py) with trained checkpoints for DeblurGAN-v2, I2SB, DDPM, and Restormer.',
           unavailableModels: requestedIds,
         });
         return;
@@ -303,7 +307,7 @@ export function createRestorationRouter(options: RestorationRouterOptions = {}) 
           if (!item || typeof item !== 'object') continue;
           const record = item as Record<string, unknown>;
           const modelId = record.modelId;
-          if (modelId !== 'gan' && modelId !== 'diffusion' && modelId !== 'transformer') {
+          if (!isModelId(modelId)) {
             continue;
           }
           const mimeType =

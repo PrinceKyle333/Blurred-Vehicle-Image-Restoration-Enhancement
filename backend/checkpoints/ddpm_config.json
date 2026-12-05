@@ -1,0 +1,9 @@
+{
+  "size": 256,
+  "base": 64,
+  "timesteps": 1000,
+  "sample_steps": 50,
+  "seed": 42,
+  "weights_key": "ema",
+  "note": "torch.load best.pth, then load_state_dict(ck[\"ema\"]) into UNet(base)"
+}
