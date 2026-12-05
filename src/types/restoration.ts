@@ -89,7 +89,7 @@ export const MODEL_DEFINITIONS: ModelDefinition[] = [
     id: 'gan',
     name: 'DeblurGAN-v2',
     shortLabel: 'GAN',
-    architecture: 'Feature Pyramid Network + RaGAN-LS',
+    architecture: 'FPN + MobileNetV2 generator (RaGAN-LS)',
     summary: 'Single-pass adversarial generator tuned for sharp edges and rapid inference.',
     checkpointFile: 'checkpoints/deblurgan_v2.pth',
   },

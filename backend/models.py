@@ -33,7 +33,7 @@ MODEL_SPECS: Dict[str, ModelSpec] = {
     "gan": ModelSpec(
         model_id="gan",
         name="DeblurGAN-v2 (GAN)",
-        architecture="Feature Pyramid Network + RaGAN-LS",
+        architecture="FPN + MobileNetV2 generator (RaGAN-LS)",
         default_checkpoint="checkpoints/deblurgan_v2.pth",
         env_var="DEBLURGAN_CHECKPOINT_PATH",
         pad_multiple=32,
@@ -105,6 +105,12 @@ class CheckpointRegistry:
                 continue
 
             try:
+                if model_id == "gan":
+                    # DeblurGAN-v2 generator state_dict (preprocessing settings in its metadata)
+                    from deblurgan_vehicle import load_generator
+
+                    self.loaded_models[model_id] = load_generator(str(ckpt_path), device=self.device)
+                    continue
                 if model_id == "diffusion":
                     # I2SB checkpoint: {"model": state_dict, "config": {...}}
                     from i2sb_vehicle import load_i2sb
@@ -131,7 +137,7 @@ class CheckpointRegistry:
     def _load_state_dict_model(self, model_id: str, ckpt_path: Path):
         """
         Hook for loading nn.Module state_dict checkpoints when not exported as TorchScript.
-        I2SB and DDPM have their own loaders; instantiate your DeblurGANv2 / Restormer architecture here,
+        DeblurGAN-v2, I2SB and DDPM have their own loaders; instantiate your Restormer architecture here,
         load torch.load(ckpt_path, map_location=self.device, weights_only=True), and return it.
         """
         raise RuntimeError(
@@ -190,6 +196,8 @@ class CheckpointRegistry:
         spec = MODEL_SPECS[model_id]
         model = self.loaded_models[model_id]
 
+        if model_id == "gan":
+            return self._run_gan(spec, model, image)
         if model_id == "diffusion":
             return self._run_i2sb(spec, model, image)
         if model_id == "ddpm":
@@ -219,6 +227,13 @@ class CheckpointRegistry:
             "width": orig_hw[1],
             "height": orig_hw[0],
         }
+
+    def _run_gan(self, spec: ModelSpec, model, image: Image.Image) -> dict:
+        # deblur_pil resizes to the training resolution (384px longest side),
+        # restores in one pass and resizes back to the original size.
+        from deblurgan_vehicle import deblur_pil
+
+        return self._timed_pil_result(spec, lambda: deblur_pil(model, image))
 
     def _run_i2sb(self, spec: ModelSpec, model, image: Image.Image) -> dict:
         # deblur_pil handles RGB conversion, [-1, 1] scaling, resizing to the

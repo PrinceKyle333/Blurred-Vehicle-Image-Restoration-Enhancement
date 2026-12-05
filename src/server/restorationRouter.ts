@@ -25,7 +25,7 @@ const MODEL_DESCRIPTORS: Record<ModelId, ModelDescriptor> = {
   gan: {
     id: 'gan',
     name: 'DeblurGAN-v2 (GAN)',
-    architecture: 'Feature Pyramid Network + RaGAN-LS',
+    architecture: 'FPN + MobileNetV2 generator (RaGAN-LS)',
     defaultCheckpointPath: 'checkpoints/deblurgan_v2.pth',
   },
   diffusion: {
