@@ -1,5 +1,8 @@
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Download,
   Image as ImageIcon,
@@ -46,6 +49,53 @@ export function ResultsSection({
     selectedModel === 'all'
       ? MODEL_DEFINITIONS
       : MODEL_DEFINITIONS.filter((m) => m.id === selectedModel);
+
+  // Horizontal carousel used when several models' outputs are compared
+  const isCarousel = results.length > 1;
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
+
+  const updateScrollState = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    setCanScrollPrev(track.scrollLeft > 4);
+    setCanScrollNext(track.scrollLeft + track.clientWidth < track.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    if (!isCarousel) return;
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollLeft = 0;
+    updateScrollState();
+    const observer = new ResizeObserver(updateScrollState);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [isCarousel, results, updateScrollState]);
+
+  const scrollByCard = (direction: 1 | -1) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const card = track.querySelector<HTMLElement>('[data-carousel-card]');
+    const gap = 12;
+    const step = card ? card.offsetWidth + gap : track.clientWidth * 0.8;
+    track.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
+  const handleTrackKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      scrollByCard(1);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      scrollByCard(-1);
+    }
+  };
+
+  const cardWidthClass = isCarousel
+    ? 'w-[85%] shrink-0 snap-start sm:w-[calc(50%-6px)]'
+    : '';
 
   return (
     <section id="results" aria-labelledby="results-heading" className="space-y-4 border-t border-white/10 pt-6">
@@ -138,9 +188,56 @@ export function ResultsSection({
             onSelectActiveModel={onSelectForSlider}
           />
 
-          {/* Side-by-Side Original + Restored Output Cards with Model Names, Inference Times, and Download */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <article className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#121214]">
+          {/* Side-by-Side Original + Restored Output Cards with Model Names, Inference Times, and Download.
+              When several models are compared, the cards become a horizontal carousel. */}
+          {isCarousel && (
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-zinc-400">
+                Comparing {results.length} models · swipe or use arrows
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => scrollByCard(-1)}
+                  disabled={!canScrollPrev}
+                  aria-label="Scroll to previous result"
+                  aria-controls="results-carousel"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF7A00]"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollByCard(1)}
+                  disabled={!canScrollNext}
+                  aria-label="Scroll to next result"
+                  aria-controls="results-carousel"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF7A00]"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+          <div
+            ref={isCarousel ? trackRef : undefined}
+            id={isCarousel ? 'results-carousel' : undefined}
+            role={isCarousel ? 'region' : undefined}
+            aria-roledescription={isCarousel ? 'carousel' : undefined}
+            aria-label={isCarousel ? 'Model results' : undefined}
+            tabIndex={isCarousel ? 0 : undefined}
+            onScroll={isCarousel ? updateScrollState : undefined}
+            onKeyDown={isCarousel ? handleTrackKeyDown : undefined}
+            className={
+              isCarousel
+                ? 'flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF7A00] rounded-2xl'
+                : 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+            }
+          >
+            <article
+              data-carousel-card
+              className={`flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#121214] ${cardWidthClass}`}
+            >
               <div className="aspect-16/10 w-full bg-black/50">
                 <img
                   src={uploadedImage.previewUrl}
@@ -161,13 +258,14 @@ export function ResultsSection({
             </article>
 
             {results.map((result) => {
-              const downloadFilename = buildDownloadFilename(uploadedImage.name, result.modelId);
+              const downloadFilename = buildDownloadFilename(uploadedImage.name, result.modelId, result.mimeType);
               const isInSlider = activeSliderModelId === result.modelId;
 
               return (
                 <article
                   key={result.modelId}
-                  className={`flex flex-col overflow-hidden rounded-2xl border bg-[#121214] transition-colors ${
+                  data-carousel-card
+                  className={`flex flex-col overflow-hidden rounded-2xl border bg-[#121214] transition-colors ${cardWidthClass} ${
                     isInSlider ? 'border-[#FF7A00]/60' : 'border-white/10'
                   }`}
                 >
