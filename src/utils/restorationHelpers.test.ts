@@ -5,7 +5,6 @@ import {
   clampSliderPercentage,
   formatFileSize,
   formatInferenceTime,
-  getSelectedModelNames,
   MAX_IMAGE_SIZE_BYTES,
   normalizeRestoreError,
   validateImageFile,
@@ -66,17 +65,7 @@ test('buildDownloadFilename sanitizes names and appends model id', () => {
     'Traffic_Cam_01_restored_transformer.png'
   );
   assert.equal(buildDownloadFilename('   .png', 'gan'), 'vehicle_image_restored_gan.png');
-});
-
-test('getSelectedModelNames resolves single models and compare-all mode', () => {
-  assert.deepEqual(getSelectedModelNames('gan'), ['DeblurGAN-v2 (GAN)']);
-  assert.deepEqual(getSelectedModelNames('all'), [
-    'DeblurGAN-v2 (GAN)',
-    'Pix2Pix (cGAN)',
-    'I2SB (Diffusion)',
-    'DDPM (Conditional Diffusion)',
-    'Restormer (Transformer)',
-  ]);
+  assert.equal(buildDownloadFilename('car.png', 'ddpm', 'image/jpeg'), 'car_restored_ddpm.jpg');
 });
 
 test('clampSliderPercentage bounds values between 0 and 100', () => {

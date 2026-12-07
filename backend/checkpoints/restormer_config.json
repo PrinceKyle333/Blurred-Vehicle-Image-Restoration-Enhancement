@@ -1,0 +1,57 @@
+{
+  "model_preset": "restormer_deblur",
+  "patch_size": 128,
+  "patches_per_image": 4,
+  "val_crop": 256,
+  "train_ratio": 0.8,
+  "val_ratio": 0.1,
+  "test_ratio": 0.1,
+  "size_mismatch_policy": "skip",
+  "cache_images": false,
+  "num_workers": 2,
+  "batch_size": 4,
+  "epochs": 100,
+  "lr": 0.0003,
+  "min_lr": 1e-06,
+  "weight_decay": 0.0001,
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "warmup_epochs": 3,
+  "grad_clip": 0.01,
+  "best_metric": "psnr",
+  "resume": true,
+  "save_every_minutes": 10,
+  "seed": 42,
+  "model_kwargs": {
+    "dim": 48,
+    "num_blocks": [
+      4,
+      6,
+      6,
+      8
+    ],
+    "num_refinement_blocks": 4,
+    "heads": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "ffn_expansion_factor": 2.66,
+    "bias": false
+  },
+  "downsample_factor": 8,
+  "input_format": "RGB float tensor in [0,1], shape (B,3,H,W); pad H,W to a multiple of 8",
+  "gpu": "Tesla T4",
+  "test_metrics": {
+    "psnr": 23.465971677293155,
+    "ssim": 0.9019979355340385,
+    "mae": 0.027908325042886418,
+    "psnr_blurry": 23.286904458661414,
+    "ssim_blurry": 0.9008385655525676,
+    "mae_blurry": 0.02850902227791234,
+    "change_vs_input": 0.006401990586473314
+  }
+}

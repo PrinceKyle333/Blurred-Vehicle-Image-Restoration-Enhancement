@@ -153,10 +153,3 @@ def deblur_pil(model, image, steps=None, seed=None, max_side=768):
     out = TF.to_pil_image(((y[0].float() + 1) / 2).clamp(0, 1).cpu())
     return out.resize(orig_size, Image.BICUBIC) if out.size != orig_size else out
 
-
-if __name__ == "__main__":
-    import sys
-    # run: python ddpm_vehicle.py checkpoints/ddpm_vehicle.pth photo.jpg [restored.png]
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
-    mdl = load_ddpm(sys.argv[1], device=dev)
-    deblur_pil(mdl, Image.open(sys.argv[2]), seed=DEFAULT_CONFIG["seed"]).save(sys.argv[3] if len(sys.argv) > 3 else "restored.png")

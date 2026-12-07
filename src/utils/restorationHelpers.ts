@@ -1,8 +1,6 @@
 import {
-  MODEL_DEFINITIONS,
   isModelId,
   type ModelId,
-  type ModelSelection,
   type RestoreUnavailableError,
 } from '../types/restoration';
 
@@ -75,21 +73,18 @@ export function formatInferenceTime(ms: number): string {
   return `${(ms / 1000).toFixed(2)} s`;
 }
 
-export function buildDownloadFilename(originalFilename: string, modelId: ModelId): string {
+export function buildDownloadFilename(
+  originalFilename: string,
+  modelId: ModelId,
+  mimeType = 'image/png'
+): string {
   const baseName = originalFilename
     .replace(/\.[^/.]+$/, '')
     .replace(/[^a-zA-Z0-9_-]+/g, '_')
     .replace(/^_+|_+$/g, '');
   const safeBase = baseName || 'vehicle_image';
-  return `${safeBase}_restored_${modelId}.png`;
-}
-
-export function getSelectedModelNames(selection: ModelSelection): string[] {
-  if (selection === 'all') {
-    return MODEL_DEFINITIONS.map((m) => `${m.name} (${m.shortLabel})`);
-  }
-  const found = MODEL_DEFINITIONS.find((m) => m.id === selection);
-  return found ? [`${found.name} (${found.shortLabel})`] : [];
+  const extension = mimeType === 'image/jpeg' ? 'jpg' : 'png';
+  return `${safeBase}_restored_${modelId}.${extension}`;
 }
 
 export function clampSliderPercentage(value: number): number {

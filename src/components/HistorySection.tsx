@@ -68,7 +68,8 @@ export function HistorySection({
             const isActive = activeEntryId === entry.id;
             const downloadName = buildDownloadFilename(
               entry.originalFilename,
-              primaryResult.modelId
+              primaryResult.modelId,
+              primaryResult.mimeType
             );
 
             return (

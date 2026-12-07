@@ -1,4 +1,4 @@
-export const MODEL_IDS = ['gan', 'pix2pix', 'diffusion', 'ddpm', 'transformer'] as const;
+export const MODEL_IDS = ['gan', 'ddpm', 'transformer'] as const;
 export type ModelId = (typeof MODEL_IDS)[number];
 export type ModelSelection = ModelId | 'all';
 
@@ -94,22 +94,6 @@ export const MODEL_DEFINITIONS: ModelDefinition[] = [
     checkpointFile: 'checkpoints/deblurgan_v2.pth',
   },
   {
-    id: 'pix2pix',
-    name: 'Pix2Pix',
-    shortLabel: 'cGAN',
-    architecture: 'U-Net generator + PatchGAN (cGAN + L1)',
-    summary: 'Classic conditional GAN: a skip-connected U-Net translates the blurred image to a sharp one in one pass.',
-    checkpointFile: 'checkpoints/pix2pix_vehicle.pth',
-  },
-  {
-    id: 'diffusion',
-    name: 'I2SB',
-    shortLabel: 'Diffusion',
-    architecture: 'Image-to-Image Schrodinger Bridge + U-Net denoiser',
-    summary: 'Diffusion bridge that walks from the blurred image to a sharp estimate in 10 steps.',
-    checkpointFile: 'checkpoints/i2sb_unet_vehicle.pth',
-  },
-  {
     id: 'ddpm',
     name: 'DDPM',
     shortLabel: 'Conditional Diffusion',
@@ -122,7 +106,7 @@ export const MODEL_DEFINITIONS: ModelDefinition[] = [
     name: 'Restormer',
     shortLabel: 'Transformer',
     architecture: 'Multi-Dconv Head Transposed Attention',
-    summary: 'Hierarchical Vision Transformer capturing long-range motion blur across high-res frames.',
-    checkpointFile: 'checkpoints/restormer.pth',
+    summary: 'Hierarchical Vision Transformer whose channel attention captures long-range motion blur in one pass.',
+    checkpointFile: 'checkpoints/restormer_deblur_final.pth',
   },
 ];

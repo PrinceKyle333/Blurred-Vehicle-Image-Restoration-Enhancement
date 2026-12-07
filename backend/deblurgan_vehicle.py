@@ -105,7 +105,7 @@ def working_rgb(image, size, jpeg_draft=True):
     if size is None or size == 0:
         return image.convert('RGB')
     scale = size / max(image.size)
-    # I2SB gives the shorter side a minimum of 8 pixels for extreme aspect ratios.
+    # The shorter side gets a minimum of 8 pixels for extreme aspect ratios.
     target = (max(8, round(image.width * scale)), max(8, round(image.height * scale)))
     stream = getattr(image, 'fp', None)
     if jpeg_draft and image.format == 'JPEG' and stream is not None:

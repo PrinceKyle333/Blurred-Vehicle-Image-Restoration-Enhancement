@@ -116,7 +116,7 @@ export function BackendIntegrationGuide({
 
           <div className="rounded-xl border border-white/10 bg-[#111113] px-3.5 py-2.5 font-mono text-xs text-zinc-400">
             <div>GET /api/models/status</div>
-            <div className="mt-1">POST /api/restore (image, model=gan|pix2pix|diffusion|ddpm|transformer|all)</div>
+            <div className="mt-1">POST /api/restore (image, model=gan|ddpm|transformer|all)</div>
           </div>
         </div>
       </div>

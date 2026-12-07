@@ -57,9 +57,13 @@ async def restore_image(
             },
         )
 
-    requested_ids: List[str] = list(MODEL_SPECS) if model == "all" else [model]
-
-    missing = [mid for mid in requested_ids if mid not in registry.loaded_models]
+    # "all" compares every model that is available; a single model must be available itself.
+    if model == "all":
+        requested_ids: List[str] = [mid for mid in MODEL_SPECS if registry.is_available(mid)]
+        missing = [] if requested_ids else list(MODEL_SPECS)
+    else:
+        requested_ids = [model]
+        missing = [] if registry.is_available(model) else [model]
     if missing:
         missing_names = [MODEL_SPECS[mid].name for mid in missing]
         return JSONResponse(
@@ -67,7 +71,7 @@ async def restore_image(
             content={
                 "code": "MODEL_UNAVAILABLE",
                 "message": f"Trained checkpoint not connected for: {', '.join(missing_names)}.",
-                "details": "Place trained TorchScript/PyTorch checkpoints inside backend/checkpoints/ and restart the service.",
+                "details": "Place the trained PyTorch checkpoints inside backend/checkpoints/ and restart the service.",
                 "unavailableModels": missing,
             },
         )
