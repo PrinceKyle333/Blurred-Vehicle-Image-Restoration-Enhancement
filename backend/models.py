@@ -122,7 +122,28 @@ class CheckpointRegistry:
             from ddpm_vehicle import load_ddpm as load
         else:
             from reformer_vehicle import load_model as load
-        return load(str(ckpt_path), device=self.device)
+        model = load(str(ckpt_path), device=self.device)
+        if self.device == "cuda":
+            self._warm_up(model_id, model)
+        return model
+
+    def _warm_up(self, model_id: str, model) -> None:
+        # The first CUDA call of each model pays for kernel loading (a few seconds); do it at
+        # load time so the first user request runs at full speed.
+        image = Image.new("RGB", (96, 64), (128, 128, 128))
+        if model_id == "gan":
+            from deblurgan_vehicle import deblur_pil
+
+            deblur_pil(model, image)
+        elif model_id == "ddpm":
+            from ddpm_vehicle import deblur_pil
+
+            deblur_pil(model, image, steps=2, seed=0)
+        else:
+            from reformer_vehicle import deblur_pil
+
+            deblur_pil(model, image)
+        torch.cuda.synchronize()
 
     def is_available(self, model_id: str) -> bool:
         return model_id in self.loaded_models or model_id in self.lazy_ready
@@ -210,7 +231,8 @@ class CheckpointRegistry:
 
     def _run_reformer(self, spec: ModelSpec, model, image: Image.Image) -> dict:
         # deblur_pil resizes to the training resolution (384px longest side), pads to a square,
-        # restores in one pass with a fixed LSH seed and resizes back to the original size.
+        # restores in one pass with a fixed LSH seed, then enlarges only the predicted correction
+        # and adds it to the full-resolution photo (native_residual).
         from reformer_vehicle import deblur_pil
 
         return self._timed_pil_result(spec, lambda: deblur_pil(model, image))

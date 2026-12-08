@@ -14,7 +14,8 @@ from PIL import Image, ImageOps
 from reformer_pytorch import Reformer
 
 DEFAULT_CONFIG = dict(patch=8, embed_dim=256, depth=6, heads=8, bucket_size=64, n_hashes=2, ff_chunks=8,
-                      shallow_ch=32, reformer_fp32=True, img_size=384, jpeg_draft=True, inference_seed=0)
+                      shallow_ch=32, reformer_fp32=True, img_size=384, jpeg_draft=True, inference_seed=0,
+                      native_residual=True)
 
 
 def sincos_2d(h, w, dim, device):
@@ -145,22 +146,35 @@ def postprocess(y, original_size):
     return out.resize(original_size, Image.Resampling.BICUBIC) if out.size != original_size else out
 
 
-def deblur_pil(model, image, img_size=None, amp=True):
+def apply_native_residual(y, x_work, original):
+    # Enlarge only the predicted CORRECTION (output - input at the working size) and add it to the original photo
+    corr = (y - x_work.to(y.device)) / 2                                         # correction in [0, 1] units
+    orig = TF.to_tensor(original.convert('RGB'))[None].to(y.device)
+    corr = F.interpolate(corr, size=orig.shape[-2:], mode='bicubic', align_corners=False)
+    return TF.to_pil_image((orig + corr)[0].clamp(0, 1).cpu())
+
+
+def deblur_pil(model, image, img_size=None, amp=True, native_residual=None):
     # PIL image in -> restored RGB PIL image out, same size as the input.
+    native = model.config.get('native_residual', True) if native_residual is None else native_residual
+    image = image.convert('RGB')
     x, original_size = preprocess(image, img_size or model.config.get('img_size', 384))
-    return postprocess(infer(model, x, amp), original_size)
+    y = infer(model, x, amp)
+    return apply_native_residual(y, x, image) if native else postprocess(y, original_size)
 
 
-def deblur_timed(model, image, img_size=None, amp=True):
+def deblur_timed(model, image, img_size=None, amp=True, native_residual=None):
     # Same as deblur_pil, plus measured times (seconds) for each stage.
+    native = model.config.get('native_residual', True) if native_residual is None else native_residual
     device = next(model.parameters()).device
     sync = torch.cuda.synchronize if device.type == 'cuda' else (lambda: None)
     t0 = time.perf_counter()
+    image = image.convert('RGB')
     x, original_size = preprocess(image, img_size or model.config.get('img_size', 384))
     sync(); t1 = time.perf_counter()
     y = infer(model, x, amp)
     sync(); t2 = time.perf_counter()
-    out = postprocess(y, original_size)
+    out = apply_native_residual(y, x, image) if native else postprocess(y, original_size)
     t3 = time.perf_counter()
     return out, dict(preprocess_s=t1 - t0, inference_s=t2 - t1, postprocess_s=t3 - t2, total_s=t3 - t0)
 

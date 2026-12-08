@@ -106,7 +106,7 @@ export const MODEL_DEFINITIONS: ModelDefinition[] = [
     name: 'Reformer',
     shortLabel: 'Transformer',
     architecture: 'Reformer (LSH attention, reversible layers)',
-    summary: 'Transformer over 8x8 patch tokens whose LSH attention links distant regions to undo motion blur in one pass.',
+    summary: 'Transformer over 4x4 patch tokens whose LSH attention links distant regions to undo motion blur in one pass.',
     checkpointFile: 'checkpoints/reformer_vehicle.pth',
   },
 ];
