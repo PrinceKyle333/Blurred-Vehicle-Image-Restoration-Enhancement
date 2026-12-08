@@ -44,17 +44,17 @@ MODEL_SPECS: Dict[str, ModelSpec] = {
     ),
     "transformer": ModelSpec(
         model_id="transformer",
-        name="Restormer (Transformer)",
-        architecture="Multi-Dconv Head Transposed Attention",
-        default_checkpoint="checkpoints/restormer_deblur_final.pth",
-        env_var="RESTORMER_CHECKPOINT_PATH",
+        name="Reformer (Transformer)",
+        architecture="Reformer (LSH attention, reversible layers)",
+        default_checkpoint="checkpoints/reformer_vehicle.pth",
+        env_var="REFORMER_CHECKPOINT_PATH",
     ),
 }
 
 
 class CheckpointRegistry:
     """
-    Loads trained PyTorch model checkpoints for DeblurGAN-v2, DDPM and Restormer.
+    Loads trained PyTorch model checkpoints for DeblurGAN-v2, DDPM and Reformer.
     Never simulates output or applies image filters when checkpoints are missing.
 
     Environment settings for small hosts:
@@ -121,7 +121,7 @@ class CheckpointRegistry:
         elif model_id == "ddpm":
             from ddpm_vehicle import load_ddpm as load
         else:
-            from restormer_vehicle import load_restormer as load
+            from reformer_vehicle import load_model as load
         return load(str(ckpt_path), device=self.device)
 
     def is_available(self, model_id: str) -> bool:
@@ -189,7 +189,7 @@ class CheckpointRegistry:
             return self._run_gan(spec, model, image)
         if model_id == "ddpm":
             return self._run_ddpm(spec, model, image)
-        return self._run_restormer(spec, model, image)
+        return self._run_reformer(spec, model, image)
 
     def _run_gan(self, spec: ModelSpec, model, image: Image.Image) -> dict:
         # deblur_pil resizes to the training resolution (384px longest side),
@@ -208,10 +208,10 @@ class CheckpointRegistry:
         seed = int(seed_env) if seed_env.strip() else None
         return self._timed_pil_result(spec, lambda: deblur_pil(model, image, steps=steps, seed=seed))
 
-    def _run_restormer(self, spec: ModelSpec, model, image: Image.Image) -> dict:
-        # deblur_pil downscales to RESTORMER_MAX_SIDE (default 512px longest side), pads to a
-        # multiple of 8, restores in tiles if needed and resizes back to the original size.
-        from restormer_vehicle import deblur_pil
+    def _run_reformer(self, spec: ModelSpec, model, image: Image.Image) -> dict:
+        # deblur_pil resizes to the training resolution (384px longest side), pads to a square,
+        # restores in one pass with a fixed LSH seed and resizes back to the original size.
+        from reformer_vehicle import deblur_pil
 
         return self._timed_pil_result(spec, lambda: deblur_pil(model, image))
 

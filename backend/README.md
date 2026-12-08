@@ -8,7 +8,7 @@ Place your trained model files in `backend/checkpoints/` (or override paths via 
 
 - `backend/checkpoints/deblurgan_v2.pth` (`DEBLURGAN_CHECKPOINT_PATH`), loaded with `backend/deblurgan_vehicle.py` (FPN + MobileNetV2 generator; training settings in `deblurgan_config.json`)
 - `backend/checkpoints/ddpm_vehicle.pth` (`DDPM_CHECKPOINT_PATH`), loaded with `backend/ddpm_vehicle.py` (settings in `ddpm_config.json` next to it). Optional: `DDPM_STEPS` (DDIM steps, default 50, about 90 s per image on CPU) and `DDPM_SEED` (default 42; empty for random)
-- `backend/checkpoints/restormer_deblur_final.pth` (`RESTORMER_CHECKPOINT_PATH`), loaded with `backend/restormer_vehicle.py` (Restormer, dim 48, blocks 4/6/6/8; architecture settings stored in the checkpoint). Optional: `RESTORMER_MAX_SIDE` (longest side processed, default 512, about 20 s per image on CPU; `0` = full resolution), `RESTORMER_TILE` (default 512) and `RESTORMER_TILE_OVERLAP` (default 32)
+- `backend/checkpoints/reformer_vehicle.pth` (`REFORMER_CHECKPOINT_PATH`), loaded with `backend/reformer_vehicle.py` (Reformer over 8x8 patch tokens: embed dim 256, depth 6, 8 heads, LSH bucket 64; architecture settings stored in the checkpoint, training settings in `reformer_config.json`). Needs `reformer_pytorch==1.4.4`. Works at 384px longest side, about 1 s per image on CPU
 
 For machines with little memory:
 

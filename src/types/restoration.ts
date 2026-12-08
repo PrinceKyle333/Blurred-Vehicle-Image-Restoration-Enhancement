@@ -103,10 +103,10 @@ export const MODEL_DEFINITIONS: ModelDefinition[] = [
   },
   {
     id: 'transformer',
-    name: 'Restormer',
+    name: 'Reformer',
     shortLabel: 'Transformer',
-    architecture: 'Multi-Dconv Head Transposed Attention',
-    summary: 'Hierarchical Vision Transformer whose channel attention captures long-range motion blur in one pass.',
-    checkpointFile: 'checkpoints/restormer_deblur_final.pth',
+    architecture: 'Reformer (LSH attention, reversible layers)',
+    summary: 'Transformer over 8x8 patch tokens whose LSH attention links distant regions to undo motion blur in one pass.',
+    checkpointFile: 'checkpoints/reformer_vehicle.pth',
   },
 ];

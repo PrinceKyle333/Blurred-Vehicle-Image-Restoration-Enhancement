@@ -86,7 +86,7 @@ test('POST /api/restore forwards real PyTorch inference output and measured infe
           results: [
             {
               modelId: 'transformer',
-              modelName: 'Restormer (Transformer)',
+              modelName: 'Reformer (Transformer)',
               imageBase64: 'iVBORw0KGgo=',
               mimeType: 'image/png',
               inferenceTimeMs: 428.5,

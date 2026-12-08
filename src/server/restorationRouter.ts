@@ -36,9 +36,9 @@ const MODEL_DESCRIPTORS: Record<ModelId, ModelDescriptor> = {
   },
   transformer: {
     id: 'transformer',
-    name: 'Restormer (Transformer)',
-    architecture: 'Multi-Dconv Head Transposed Attention',
-    defaultCheckpointPath: 'checkpoints/restormer_deblur_final.pth',
+    name: 'Reformer (Transformer)',
+    architecture: 'Reformer (LSH attention, reversible layers)',
+    defaultCheckpointPath: 'checkpoints/reformer_vehicle.pth',
   },
 };
 
@@ -233,7 +233,7 @@ export function createRestorationRouter(options: RestorationRouterOptions = {}) 
           code: 'MODEL_UNAVAILABLE',
           message: 'Trained PyTorch restoration models are not connected yet.',
           details:
-            'Configure PYTORCH_API_URL and start the Python/PyTorch FastAPI service (backend/app.py) with trained checkpoints for DeblurGAN-v2, DDPM and Restormer.',
+            'Configure PYTORCH_API_URL and start the Python/PyTorch FastAPI service (backend/app.py) with trained checkpoints for DeblurGAN-v2, DDPM and Reformer.',
           unavailableModels: requestedIds,
         });
         return;

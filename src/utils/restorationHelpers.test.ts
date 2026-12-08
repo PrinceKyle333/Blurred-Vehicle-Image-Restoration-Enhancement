@@ -78,11 +78,11 @@ test('clampSliderPercentage bounds values between 0 and 100', () => {
 test('normalizeRestoreError produces clean Model Unavailable payloads for 503', () => {
   const err = normalizeRestoreError(503, {
     code: 'MODEL_UNAVAILABLE',
-    message: 'Checkpoint missing for Restormer',
+    message: 'Checkpoint missing for Reformer',
     unavailableModels: ['transformer'],
   });
   assert.equal(err.status, 'unavailable');
   assert.equal(err.code, 'MODEL_UNAVAILABLE');
-  assert.equal(err.message, 'Checkpoint missing for Restormer');
+  assert.equal(err.message, 'Checkpoint missing for Reformer');
   assert.deepEqual(err.unavailableModels, ['transformer']);
 });

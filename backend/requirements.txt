@@ -5,3 +5,4 @@ torch>=2.3.0
 torchvision>=0.18.0
 pillow>=10.4.0
 numpy>=1.26.0
+reformer_pytorch==1.4.4
